@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Network Intrusion Detection Report</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            font-family: Arial, Helvetica, sans-serif;
+            background: #f4f7fa;
+            color: #1f2937;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 1400px;
+            margin: 40px auto;
+        }
+
+        h1 {
+            color: #16324f;
+            margin-bottom: 8px;
+        }
+
+        h2 {
+            color: #16324f;
+            margin-top: 40px;
+        }
+
+        .subtitle {
+            color: #64748b;
+            margin-bottom: 30px;
+        }
+
+        .cards {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 18px;
+        }
+
+        .card {
+            background: white;
+            padding: 22px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+
+        .card-title {
+            color: #64748b;
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+
+        .card-value {
+            font-size: 28px;
+            font-weight: bold;
+            color: #16324f;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: white;
+            margin-top: 15px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+
+        th {
+            background: #16324f;
+            color: white;
+            text-align: left;
+            padding: 13px;
+        }
+
+        td {
+            padding: 13px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        tr:hover {
+            background: #f8fafc;
+        }
+
+        .severity {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .HIGH {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .MEDIUM {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .LOW {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .no-alerts {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+
+        footer {
+            margin-top: 50px;
+            padding: 20px 0;
+            color: #64748b;
+            font-size: 13px;
+        }
+
+        @media (max-width: 900px) {
+            .cards {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 550px) {
+            .cards {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>Network Intrusion Detection Report</h1>
+
+    <div class="subtitle">
+        PCAP Source: <strong>{{ source_file }}</strong>
+    </div>
+
+
+    <h2>Network Traffic Summary</h2>
+
+    <div class="cards">
+
+        <div class="card">
+            <div class="card-title">Total Packets</div>
+            <div class="card-value">
+                {{ summary.total_packets }}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">TCP Packets</div>
+            <div class="card-value">
+                {{ summary.tcp_packets }}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">UDP Packets</div>
+            <div class="card-value">
+                {{ summary.udp_packets }}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Total Bytes</div>
+            <div class="card-value">
+                {{ summary.total_bytes }}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Unique Source IPs</div>
+            <div class="card-value">
+                {{ summary.unique_source_ips }}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Unique Destination IPs</div>
+            <div class="card-value">
+                {{ summary.unique_destination_ips }}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Security Alerts</div>
+            <div class="card-value">
+                {{ alerts|length }}
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-title">Other Packets</div>
+            <div class="card-value">
+                {{ summary.other_packets }}
+            </div>
+        </div>
+
+    </div>
+
+
+    <h2>Top Source IP Addresses</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Source IP</th>
+                <th>Packets</th>
+            </tr>
+        </thead>
+
+        <tbody>
+        {% for ip, count in summary.top_source_ips.most_common(10) %}
+            <tr>
+                <td>{{ ip }}</td>
+                <td>{{ count }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+
+    <h2>Top Destination Ports</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Destination Port</th>
+                <th>Packets</th>
+            </tr>
+        </thead>
+
+        <tbody>
+        {% for port, count in summary.top_destination_ports.most_common(10) %}
+            <tr>
+                <td>{{ port }}</td>
+                <td>{{ count }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+
+
+    <h2>Security Alerts</h2>
+
+    {% if alerts %}
+
+    <table>
+        <thead>
+            <tr>
+                <th>Severity</th>
+                <th>Rule ID</th>
+                <th>Detection</th>
+                <th>Source IP</th>
+                <th>Destination IP</th>
+                <th>Packets</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+        {% for alert in alerts %}
+
+            <tr>
+
+                <td>
+                    <span class="severity {{ alert.severity }}">
+                        {{ alert.severity }}
+                    </span>
+                </td>
+
+                <td>
+                    {{ alert.rule_id }}
+                </td>
+
+                <td>
+                    <strong>{{ alert.title }}</strong>
+                    <br>
+                    {{ alert.description }}
+                </td>
+
+                <td>
+                    {{ alert.source_ip or "-" }}
+                </td>
+
+                <td>
+                    {{ alert.destination_ip or "-" }}
+                </td>
+
+                <td>
+                    {{ alert.packet_count }}
+                </td>
+
+            </tr>
+
+        {% endfor %}
+
+        </tbody>
+
+    </table>
+
+    {% else %}
+
+    <div class="no-alerts">
+        No suspicious network activity was detected.
+    </div>
+
+    {% endif %}
+
+
+    <footer>
+        Generated by Network Intrusion Detection & PCAP Analyzer
+    </footer>
+
+</div>
+
+</body>
+</html>
